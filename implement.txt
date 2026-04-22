@@ -1,0 +1,608 @@
+---
+
+# **Chapter 3: Architecture with Explanation **
+
+---
+
+## **3.1 Overview of the Proposed Architecture**
+
+The proposed system, **LEXA (Lightweight Explainable Cross-Modal Adaptive Emotion–Cause Analysis Framework)**, is a stage-wise multimodal architecture designed for robust and explainable emotion recognition and cause analysis.
+
+The architecture processes text, audio, and video inputs through a sequence of stages including preprocessing, encoding, reliability estimation, adaptive recovery, fusion, contextual modeling, and explainability.
+
+The complete workflow of the system is illustrated in **Fig 3.1**.
+
+
+
+## **3.2 Data and Preprocessing (Stage 0)**
+
+This stage prepares raw multimodal inputs and ensures that all modalities correspond to the same utterance.
+
+The system takes:
+
+* Audio waveforms
+* Video frames
+* Text transcripts
+
+Processing steps include:
+
+* Audio is resampled and converted into log-Mel spectrogram and prosody features
+* Video frames are sampled and faces are detected and cropped
+* Text is tokenized while preserving timestamps
+* All modalities are aligned using utterance-level timestamps
+
+**Output:**
+Aligned utterance segments containing text tokens, audio features, video frames, and timing metadata.
+
+---
+
+## **3.3 Lightweight Encoders (Stage 1)**
+
+This stage converts each modality into compact vector embeddings using efficient models.
+
+* Text uses a MiniLM-based encoder
+* Audio uses a temporal CNN-based encoder
+* Video uses a lightweight vision encoder
+
+Each modality embedding is:
+
+* Pooled at the utterance level
+* Projected into a common embedding space
+
+**Output:**
+Per-modality embeddings in a unified vector space.
+
+---
+
+## **3.4 Modality Quality and Reliability Estimator (Stage 2)** 
+
+This stage evaluates the reliability of each modality.
+
+It uses:
+
+* Signal-to-noise ratio (audio)
+* Speech recognition confidence (text)
+* Face detection rate (video)
+
+A hybrid approach is used:
+
+* Rule-based checks
+* Lightweight learned scoring
+
+Each modality is assigned:
+
+* Reliability score
+* Missing/available flag
+
+**Output:**
+Reliability scores and availability indicators for all modalities.
+
+---
+
+## **3.5 Hybrid Strategy Controller (Stage 3)**
+
+This stage determines how each modality should be processed.
+
+Based on reliability:
+
+* High → Use original embedding
+* Medium → Apply SoftPrompt fallback
+* Low/missing → Apply diffusion recovery
+
+**Output:**
+Selected processing strategy for each modality.
+
+---
+
+## **3.6 Adaptive Modality Repair and Recovery (Stages 4–5)** 
+
+This stage repairs weak or missing modalities before fusion.
+
+Two strategies are used:
+
+### **SoftPrompt Fallback (Fast Mode)**
+
+* Used for noisy but available modalities
+* Replaces corrupted embeddings with learned prompt embeddings
+* Low computational cost
+
+### **Diffusion-Based Recovery (Selective Mode)**
+
+* Used for missing or highly unreliable modalities
+* Starts from noise embedding
+* Uses available modalities as conditioning signals
+* Applies limited denoising steps with cross-modal attention
+
+**Output:**
+Repaired and consistent modality embeddings.
+
+---
+
+## **3.7 Adaptive Cross-Attended Network (Stage 6)** 
+
+This stage performs multimodal fusion at the utterance level.
+
+It includes:
+
+* Cross-attention across modalities
+* Reliability-weighted gating mechanism
+* Integration of original and repaired embeddings
+
+**Output:**
+A single fused representation for each utterance.
+
+---
+
+## **3.8 Shared Multimodal Transformer (Stage 7)**
+
+This stage models temporal and conversational context.
+
+It:
+
+* Processes sequences of fused utterance embeddings
+* Captures temporal dependencies
+* Models speaker interactions
+
+**Output:**
+Context-aware embeddings for each utterance.
+
+---
+
+## **3.9 Emotion Classification Head (Stage 8)**
+
+This stage predicts the emotion label.
+
+* Uses a multilayer perceptron (MLP)
+* Applies softmax for probability estimation
+
+**Output:**
+Emotion label with confidence score.
+
+---
+
+## **3.10 Emotion–Cause Reasoning Head (Stage 9)** 
+
+This stage identifies the cause of the predicted emotion.
+
+* Compares current utterance with previous ones
+* Uses pairwise scoring mechanism
+* Ranks probable causal utterances
+
+**Output:**
+Ranked list of emotion-causing utterances with scores.
+
+---
+
+## **3.11 Explainability Module and Final Output (Stage 10)** 
+
+This stage generates interpretable outputs.
+
+It:
+
+* Analyzes attention patterns
+* Uses cause reasoning results
+* Extracts supporting evidence
+
+Generates:
+
+* Final emotion prediction
+* Confidence score
+* Ranked causes
+* Natural language explanation
+
+**Output:**
+Human-interpretable explanation of the prediction.
+
+
+---
+
+# **Chapter 4: Methodology**
+
+---
+
+## **4.1 Overview**
+
+The proposed methodology follows a stage-wise pipeline to process multimodal inputs (text, audio, and video) and generate robust and explainable emotion predictions. The system integrates reliability-aware processing, adaptive modality recovery, and context-aware fusion to handle noisy or missing data effectively.
+
+The overall workflow consists of preprocessing, feature encoding, reliability estimation, adaptive recovery, multimodal fusion, contextual modeling, and prediction with explainability.
+
+---
+
+## **4.2 Multimodal Feature Extraction**
+
+Given an input utterance ( u_i ), three modalities are processed:
+
+* Text modality ( T_i )
+* Audio modality ( A_i )
+* Video modality ( V_i )
+
+Each modality is encoded into a fixed-dimensional embedding:
+
+* ( \mathbf{t}_i = f_T(T_i) )
+* ( \mathbf{a}_i = f_A(A_i) )
+* ( \mathbf{v}_i = f_V(V_i) )
+
+where ( f_T, f_A, f_V ) represent the respective encoders.
+
+These embeddings are projected into a shared latent space:
+
+[
+\mathbf{e}_i = [\mathbf{t}_i, \mathbf{a}_i, \mathbf{v}_i]
+]
+
+This enables cross-modal interaction in later stages.
+
+---
+
+## **4.3 Modality Quality and Reliability Estimation**
+
+To ensure robustness, each modality is evaluated using the **Modality Quality and Reliability Estimator (MQRE)**.
+
+Let reliability scores be:
+
+[
+r_T, \quad r_A, \quad r_V \in [0,1]
+]
+
+These are computed based on:
+
+* Signal quality (audio SNR)
+* Text confidence
+* Face detection rate (video)
+
+A combined scoring function is defined as:
+
+[
+r_m = \alpha \cdot S_m + (1 - \alpha) \cdot L_m
+]
+
+where:
+
+* ( S_m ): signal-based metric
+* ( L_m ): learned score
+* ( \alpha ): weighting factor
+
+Each modality is then classified as:
+
+* Reliable
+* Degraded
+* Missing
+
+---
+
+## **4.4 Adaptive Strategy Selection**
+
+Based on reliability scores, the system dynamically selects processing strategies:
+
+[
+\text{Strategy}(m) =
+\begin{cases}
+\text{Original}, & r_m > \tau_h \
+\text{Prompt}, & \tau_l < r_m \leq \tau_h \
+\text{Diffusion}, & r_m \leq \tau_l
+\end{cases}
+]
+
+where:
+
+* ( \tau_h ): high threshold
+* ( \tau_l ): low threshold
+
+This adaptive mechanism ensures efficient handling of varying input quality.
+
+---
+
+## **4.5 Modality Repair and Recovery**
+
+### **4.5.1 Soft Prompt-Based Recovery**
+
+For degraded modalities, prompt-based refinement is applied:
+
+[
+\mathbf{e}_m' = \mathbf{e}_m + \mathbf{p}_m
+]
+
+where:
+
+* ( \mathbf{p}_m ): learned prompt embedding
+
+This approach is computationally efficient and preserves semantic information.
+
+---
+
+### **4.5.2 Diffusion-Based Reconstruction**
+
+For missing modalities, a diffusion process is used:
+
+[
+\mathbf{e}_m^{(t-1)} = D(\mathbf{e}_m^{(t)}, \mathbf{c})
+]
+
+where:
+
+* ( D ): denoising function
+* ( \mathbf{c} ): conditioning from other modalities
+
+The model iteratively refines noise into a meaningful representation.
+
+---
+
+## **4.6 Adaptive Cross-Modal Fusion**
+
+The repaired embeddings are fused using a cross-attention mechanism.
+
+Attention weights are computed as:
+
+[
+\alpha_{ij} = \frac{\exp(\mathbf{q}_i \cdot \mathbf{k}_j)}{\sum_j \exp(\mathbf{q}_i \cdot \mathbf{k}_j)}
+]
+
+Reliability-aware gating is applied:
+
+[
+\mathbf{f}_i = \sum_m r_m \cdot \mathbf{e}_m'
+]
+
+where:
+
+* ( \mathbf{f}_i ): fused representation
+
+This ensures stronger modalities contribute more.
+
+---
+
+## **4.7 Contextual Modeling**
+
+To capture conversational dependencies, fused embeddings are passed through a transformer:
+
+[
+\mathbf{h}_i = \text{Transformer}(\mathbf{f}*i, \mathbf{f}*{i-1}, \dots)
+]
+
+This models:
+
+* Temporal relationships
+* Speaker interactions
+
+---
+
+## **4.8 Emotion Classification**
+
+Emotion prediction is performed using:
+
+[
+\hat{y}_i = \text{softmax}(W \mathbf{h}_i + b)
+]
+
+where:
+
+* ( \hat{y}_i ): predicted emotion
+* ( W, b ): learnable parameters
+
+---
+
+## **4.9 Emotion–Cause Reasoning**
+
+The system identifies causal utterances using pairwise scoring:
+
+[
+s_{ij} = \mathbf{h}_i^\top \mathbf{h}_j
+]
+
+Utterances with highest scores are selected as causes.
+
+---
+
+## **4.10 Explainability Mechanism**
+
+Explainability is achieved through:
+
+* Attention weight analysis
+* Reliability scores
+* Cause ranking
+
+A final explanation is generated as:
+
+[
+\text{Explanation} = g(\hat{y}*i, r_m, s*{ij})
+]
+
+where ( g(\cdot) ) produces human-readable insights.
+
+
+
+---
+
+# **Chapter 5: Implementation (Salient Modules)**
+
+---
+
+## **5.1 Overview**
+
+The implementation of the proposed LEXA framework is carried out using a modular pipeline, where each stage corresponds to a specific functional component. The system is designed to be lightweight, efficient, and scalable, enabling processing of multimodal data from datasets such as IEMOCAP.
+
+The implementation consists of preprocessing modules, feature encoders, reliability estimation, adaptive recovery mechanisms, fusion networks, and prediction heads.
+
+---
+
+## **5.2 Data Preprocessing Module**
+
+This module prepares raw multimodal data for further processing.
+
+* **Text Processing:**
+
+  * Tokenization using transformer-compatible tokenizers
+  * Padding and truncation to fixed length
+
+* **Audio Processing:**
+
+  * Resampling audio signals
+  * Conversion to log-Mel spectrograms
+  * Extraction of prosodic features
+
+* **Video Processing:**
+
+  * Frame extraction from video streams
+  * Face detection and cropping
+  * Normalization of frames
+
+* **Alignment:**
+
+  * Synchronization of text, audio, and video using timestamps
+
+**Output:**
+Aligned multimodal inputs at the utterance level.
+
+---
+
+## **5.3 Feature Encoding Module**
+
+Each modality is encoded into embeddings using lightweight models:
+
+* **Text Encoder:**
+
+  * MiniLM-based transformer model
+  * Generates contextual embeddings
+
+* **Audio Encoder:**
+
+  * CNN-based architecture
+  * Processes spectrogram features
+
+* **Video Encoder:**
+
+  * Lightweight CNN or Vision Transformer
+  * Extracts facial and visual features
+
+All embeddings are projected into a common latent space for fusion.
+
+---
+
+## **5.4 Modality Quality and Reliability Module (MQRE)**
+
+This module evaluates the quality of each modality.
+
+* Computes:
+
+  * Signal-to-noise ratio (audio)
+  * Face detection confidence (video)
+  * Text confidence score
+
+* Uses:
+
+  * Rule-based thresholds
+  * Lightweight scoring network
+
+**Output:**
+
+* Reliability scores
+* Missing/available flags
+
+These values guide adaptive processing.
+
+---
+
+## **5.5 Adaptive Strategy Controller**
+
+This module selects the processing strategy based on reliability:
+
+* High reliability → Direct embedding
+* Medium reliability → SoftPrompt refinement
+* Low/missing → Diffusion recovery
+
+This dynamic selection ensures efficient and robust handling of multimodal data.
+
+---
+
+## **5.6 Modality Repair and Recovery Module**
+
+This module improves degraded or missing modality representations.
+
+### **SoftPrompt-Based Refinement**
+
+* Adds learned prompt embeddings
+* Corrects noisy inputs
+* Low computational overhead
+
+### **Diffusion-Based Reconstruction**
+
+* Generates missing modality embeddings
+* Uses available modalities as conditions
+* Applies iterative denoising
+
+**Output:**
+Refined and complete embeddings for all modalities.
+
+---
+
+## **5.7 Fusion Module (Adaptive Cross-Attention Network)**
+
+This module combines multimodal embeddings.
+
+* Applies cross-attention across modalities
+* Uses reliability-aware weighting
+* Implements gating mechanisms
+
+**Output:**
+A unified fused representation for each utterance.
+
+---
+
+
+## **5.8 Context Modeling Module**
+
+This module captures temporal dependencies.
+
+* Uses transformer layers
+* Models:
+
+  * Utterance sequence
+  * Speaker interactions
+
+**Output:**
+Context-aware embeddings.
+
+---
+
+## **5.9 Emotion Classification Module**
+
+This module predicts emotion labels.
+
+* Uses a multilayer perceptron (MLP)
+* Applies softmax activation
+
+**Output:**
+Emotion label with probability scores.
+
+---
+
+## **5.10 Emotion–Cause Reasoning Module**
+
+This module identifies the cause of emotions.
+
+* Computes similarity between utterances
+* Uses pairwise scoring
+* Ranks causal utterances
+
+**Output:**
+Ordered list of probable emotion causes.
+
+---
+
+## **5.11 Explainability Module**
+
+This module provides interpretable outputs.
+
+* Analyzes:
+
+  * Attention weights
+  * Reliability scores
+  * Cause predictions
+
+* Generates:
+
+  * Feature importance
+  * Human-readable explanation
+
+---
+

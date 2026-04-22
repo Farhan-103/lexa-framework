@@ -1,0 +1,13 @@
+{
+  "train_samples": 4723,
+  "val_samples": 1181,
+  "test_samples": 1476,
+  "labels": [
+    "ang",
+    "hap",
+    "neu",
+    "sad",
+    "exc",
+    "fru"
+  ]
+}
