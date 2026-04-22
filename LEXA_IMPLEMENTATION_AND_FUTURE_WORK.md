@@ -351,18 +351,26 @@ Future work will focus on improving the fidelity and scalability of the framewor
 
 This section can be used when you want to compare the current baseline with the papers cited in the dissertation.
 
-### What The Papers Report
+### What The Recent Papers Report
 
+- [Multimodal Speech Emotion Recognition Using Modality-specific Self-Supervised Frameworks](https://arxiv.org/abs/2312.01568)
+  - A 2023 paper on IEMOCAP.
+  - Reports **77.58% overall accuracy** for a four-emotion setting.
+- [Multi-Modal Emotion Recognition by Text, Speech and Video Using Pretrained Transformers](https://arxiv.org/abs/2402.07327)
+  - A 2024 paper on IEMOCAP.
+  - Reports **75.42% accuracy** using fused text, speech, and video features.
+- [MFHCA: Enhancing Speech Emotion Recognition Via Multi-Spatial Fusion and Hierarchical Cooperative Attention](https://arxiv.org/abs/2404.13509)
+  - A 2024 speech emotion recognition paper on IEMOCAP.
+  - Reports improvements of **2.6% WA** and **1.87% UA** over the compared baseline.
+- [GIA-MIC: Multimodal Emotion Recognition with Gated Interactive Attention and Modality-Invariant Learning Constraints](https://arxiv.org/abs/2506.00865)
+  - A 2025 paper on IEMOCAP.
+  - Reports **80.7% weighted accuracy** and **81.3% unweighted accuracy**.
+- [Qieemo: Speech Is All You Need in the Emotion Recognition in Conversations](https://arxiv.org/abs/2503.22687)
+  - A 2025 paper on IEMOCAP and other conversation datasets.
+  - Reports absolute improvements of **3.0%**, **1.2%**, and **1.9%** over benchmark unimodal, multimodal, and self-supervised models.
 - [A Survey of Deep Learning-Based Multimodal Emotion Recognition: Speech, Text, and Face](https://www.mdpi.com/1099-4300/25/10/1440)
   - This is a survey paper, so it does not give one single model score.
   - It confirms that IEMOCAP is widely used and that multimodal MER, meaning multimodal emotion recognition, is usually evaluated with weighted accuracy, unweighted accuracy, and F1.
-- [Using Auxiliary Tasks in Multimodal Fusion of Wav2vec 2.0 and BERT for Multimodal Emotion Recognition](https://arxiv.org/abs/2302.13661)
-  - Reports about 78.42% WA and 79.71% UA on IEMOCAP.
-- [Speech Emotion Recognition with Multiscale Area Attention and Data Augmentation](https://arxiv.org/abs/2102.01813)
-  - Reports about 79.34% WA and 77.54% UA on IEMOCAP.
-- [Multimodal Emotion-Cause Pair Extraction in Conversations](https://arxiv.org/abs/2110.08020)
-  - Focuses on emotion-cause pair extraction rather than plain emotion classification.
-  - Uses pair-level precision, recall, and F1 rather than only accuracy.
 
 ### Why The Current Baseline Is Still Valuable
 
@@ -393,6 +401,17 @@ The published papers generally achieve higher scores because they often have one
 - cleaner or more carefully engineered modality inputs
 
 In contrast, the current codebase is a compact prototype that prioritizes completeness of the pipeline and report readiness over squeezing out the last few points of accuracy.
+
+### Why Recent Papers Help Your Report
+
+Using 2023 to 2025 papers is better for the report because:
+
+- they feel closer to the current state of the field
+- they show that IEMOCAP is still an active benchmark
+- they let you compare your prototype against newer baselines, not only older ones
+- they make your related-work section look current and relevant
+
+There are not yet many verified 2026 IEMOCAP papers with stable public metrics, so the safest report choice is to cite the newest papers we can clearly verify from primary sources.
 
 ### Why Our Baseline Is Better For This Project
 
