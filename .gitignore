@@ -11,6 +11,7 @@ env/
 # Raw dataset (too large to track)
 data/raw/IEMOCAP_full_release/
 data/*.parquet
+IEMOCAP_full_release.tar.gz
 
 # Notebook checkpoints
 .ipynb_checkpoints/
