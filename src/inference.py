@@ -40,6 +40,12 @@ def main() -> None:
     parser.add_argument("--test-split", type=float, default=0.2, help="Test split ratio")
     parser.add_argument("--batch-size", type=int, default=16, help="Batch size")
     parser.add_argument("--output-dir", type=str, default="results", help="Output directory for results")
+    parser.add_argument("--show-samples", type=int, default=5, help="Number of test samples to print with explanations")
+    parser.add_argument(
+        "--allow-missing-audio",
+        action="store_true",
+        help="Allow a metadata-only test demo when raw audio files are unavailable",
+    )
     args = parser.parse_args()
 
     project_root = PROJECT_ROOT
@@ -56,7 +62,7 @@ def main() -> None:
         raise FileNotFoundError(f"Checkpoint not found: {checkpoint_path}")
     if not metadata_path.exists():
         raise FileNotFoundError(f"Metadata CSV not found: {metadata_path}")
-    if not data_root.exists():
+    if not data_root.exists() and not args.allow_missing_audio:
         raise FileNotFoundError(f"Dataset root not found: {data_root}")
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
@@ -77,7 +83,12 @@ def main() -> None:
     )
     test_meta.reset_index(drop=True, inplace=True)
 
-    test_dataset = IEMOCAPDataset(test_meta, data_root, label_map)
+    if data_root.exists():
+        print(f"Dataset root: {data_root}")
+    else:
+        print("Dataset root not found; running metadata-only test demo with zeroed audio features.")
+
+    test_dataset = IEMOCAPDataset(test_meta, data_root, label_map, allow_missing_audio=args.allow_missing_audio)
     test_loader = DataLoader(test_dataset, batch_size=args.batch_size, shuffle=False, collate_fn=collate_batch)
 
     print(f"Test samples: {len(test_dataset)}")
@@ -89,9 +100,11 @@ def main() -> None:
     all_preds = []
     all_labels = []
     all_confidences = []
+    sample_outputs = []
 
     with torch.no_grad():
         for batch in tqdm(test_loader, desc="Inference"):
+            utterances = batch["utterances"]
             texts = batch["texts"]
             audio = batch["audio"].to(device)
             video = batch["video"].to(device)
@@ -100,10 +113,34 @@ def main() -> None:
             output = model(texts, audio, video)
             preds = output["emotion_pred"]
             confidences = output["confidence"]
+            reliability = output["reliability_scores"]
+            explanations = output["explanations"]
+            cause_data = output["cause_data"]
 
             all_preds.extend(preds.cpu().numpy())
             all_labels.extend(labels.cpu().numpy())
             all_confidences.extend(confidences.cpu().numpy())
+
+            for index in range(len(texts)):
+                cause_scores = cause_data["cause_scores"][index].detach().cpu().numpy().tolist()
+                top_cause_score = float(cause_scores[0]) if cause_scores else 0.0
+                sample_outputs.append(
+                    {
+                        "utterance": utterances[index],
+                        "text": texts[index],
+                        "true_label": TARGET_EMOTIONS[int(labels[index].item())],
+                        "predicted_label": TARGET_EMOTIONS[int(preds[index].item())],
+                        "confidence": float(confidences[index].item()),
+                        "correct": bool(preds[index].item() == labels[index].item()),
+                        "reliability": {
+                            "text": float(reliability["text_reliability"][index].item()),
+                            "audio": float(reliability["audio_reliability"][index].item()),
+                            "video": float(reliability["video_reliability"][index].item()),
+                        },
+                        "top_cause_score": top_cause_score,
+                        "explanation": explanations[index],
+                    }
+                )
 
     all_preds = np.array(all_preds)
     all_labels = np.array(all_labels)
@@ -122,16 +159,34 @@ def main() -> None:
     }
 
     metrics_path = metrics_dir / "test_metrics.json"
+    sample_predictions_path = metrics_dir / "test_sample_predictions.json"
     with metrics_path.open("w", encoding="utf-8") as handle:
         json.dump(metrics, handle, indent=2)
+    with sample_predictions_path.open("w", encoding="utf-8") as handle:
+        json.dump(sample_outputs, handle, indent=2)
 
     plot_confusion_matrix(cm, TARGET_EMOTIONS, plots_dir / "test_confusion_matrix.png")
 
-    print("\n✓ Inference complete (LEXA with all 11 stages)")
+    print("\nInference complete (LEXA with all 11 stages)")
     print(f"  Test Accuracy: {accuracy:.4f}")
     print(f"  Macro F1: {metrics['macro_f1']:.4f}")
     print(f"  Mean Confidence: {metrics['mean_confidence']:.4f}")
     print(f"  Metrics saved to: {metrics_path}")
+    print(f"  Sample predictions saved to: {sample_predictions_path}")
+
+    samples_to_show = max(0, min(args.show_samples, len(sample_outputs)))
+    if samples_to_show:
+        print("\nSample test predictions with explainability:")
+        for sample in sample_outputs[:samples_to_show]:
+            print(f"  - {sample['utterance']} | true={sample['true_label']} pred={sample['predicted_label']} confidence={sample['confidence']:.2%}")
+            print(f"    text: {sample['text']}")
+            print(
+                "    reliability: "
+                f"text={sample['reliability']['text']:.3f}, "
+                f"audio={sample['reliability']['audio']:.3f}, "
+                f"video={sample['reliability']['video']:.3f}"
+            )
+            print(f"    explanation: {sample['explanation']}")
 
 
 if __name__ == "__main__":

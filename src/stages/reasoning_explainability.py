@@ -45,7 +45,7 @@ class ExplainabilityModule(nn.Module):
     def __init__(self, num_emotions: int = 4, embedding_dim: int = 128):
         super().__init__()
         self.num_emotions = num_emotions
-        self.emotion_names = ["ang", "hap", "neu", "sad"]
+        self.emotion_names = ["ang", "hap", "neu", "sad", "exc", "fru"]
 
         self.attention_analyzer = nn.Sequential(
             nn.Linear(embedding_dim, 64),

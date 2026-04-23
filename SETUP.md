@@ -17,6 +17,16 @@ If you prefer a helper script:
 powershell -ExecutionPolicy Bypass -File scripts/bootstrap_env.ps1
 ```
 
+## 1.5 Run the simplest demo
+
+If you want a quick presentation-style run before setting up the raw dataset:
+
+```powershell
+.\.venv\Scripts\python.exe scripts/demo.py
+```
+
+This uses saved metrics and processed metadata already in the repository.
+
 ## 2. Prepare the dataset
 
 The repository expects the archive `IEMOCAP_full_release.tar.gz` in the project root.
@@ -58,6 +68,24 @@ This writes:
 - `results/metrics/test_metrics.json`
 - `results/plots/test_confusion_matrix.png`
 
+To print sample-level test predictions and explainability details:
+
+```powershell
+.\.venv\Scripts\python.exe -m src.inference --checkpoint results/checkpoints/best_model.pt --data-root data/raw/IEMOCAP_full_release --metadata-csv data/processed/iemocap_metadata.csv --test-split 0.20 --show-samples 5
+```
+
+This additionally writes:
+
+- `results/metrics/test_sample_predictions.json`
+
+If the raw dataset folder is missing, use the fallback mode:
+
+```powershell
+.\.venv\Scripts\python.exe -m src.inference --checkpoint results/checkpoints/best_model.pt --data-root data/raw/IEMOCAP_full_release --metadata-csv data/processed/iemocap_metadata.csv --test-split 0.20 --show-samples 5 --allow-missing-audio
+```
+
+Fallback mode is meant for demo purposes only. It uses metadata from the test split and zeroed audio features so the prediction and explainability flow can still run.
+
 ## 5. One-command run
 
 ```powershell
@@ -86,3 +114,4 @@ lexa/
 - If the dataset is missing, rerun `python scripts/setup_data.py`.
 - If training is slow, reduce `--batch-size`.
 - If you want a different output folder, pass `--output-dir <path>` to `src.train` and `src.inference`.
+- If `src.inference` fails because `data/raw/IEMOCAP_full_release` is missing, rerun it with `--allow-missing-audio` for the demo fallback mode.

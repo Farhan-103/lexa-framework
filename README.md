@@ -9,6 +9,20 @@ LEXA is a lightweight multimodal emotion recognition pipeline for IEMOCAP. The r
 - saves checkpoints, metrics, and plots in a structured results tree
 - supports standalone inference from a saved checkpoint
 
+## Quick Start
+
+If you want something that runs immediately from the current repo state:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe scripts/demo.py
+```
+
+This runs a simple terminal demo using the saved artifacts already present in the repository.
+
 ## Project Structure
 
 ```text
@@ -102,6 +116,28 @@ This writes:
 - `results/metrics/test_metrics.json`
 - `results/plots/test_confusion_matrix.png`
 
+## Test Explainability Demo
+
+To print test-set predictions with confidence, modality reliability, and explanation text:
+
+```powershell
+.\.venv\Scripts\python.exe -m src.inference --checkpoint results/checkpoints/best_model.pt --data-root data/raw/IEMOCAP_full_release --metadata-csv data/processed/iemocap_metadata.csv --test-split 0.20 --show-samples 5
+```
+
+This writes:
+
+- `results/metrics/test_metrics.json`
+- `results/metrics/test_sample_predictions.json`
+- `results/plots/test_confusion_matrix.png`
+
+If `data/raw/IEMOCAP_full_release` is not available locally, you can still run a metadata-only fallback demo:
+
+```powershell
+.\.venv\Scripts\python.exe -m src.inference --checkpoint results/checkpoints/best_model.pt --data-root data/raw/IEMOCAP_full_release --metadata-csv data/processed/iemocap_metadata.csv --test-split 0.20 --show-samples 5 --allow-missing-audio
+```
+
+In fallback mode, the command uses the test split from the processed metadata and zeroed audio features so the explainability flow can still be demonstrated.
+
 ## Convenience Runner
 
 Run training and inference back-to-back:
@@ -116,6 +152,8 @@ python scripts/run_baseline.py
 - Rare labels like `xxx`, `oth`, `dis`, `fea`, and `sur` are filtered out by default.
 - Relative paths are resolved from the repository root by default.
 - The project keeps generated outputs under `results/` so the layout stays predictable.
+- `scripts/demo.py` is the fastest way to show the project without requiring the full raw dataset.
+- `src.inference` now writes sample-level test predictions and explanations to `results/metrics/test_sample_predictions.json`.
 
 ## Report Notes
 
