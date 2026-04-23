@@ -6,8 +6,9 @@ LEXA is a lightweight multimodal emotion recognition pipeline for IEMOCAP. The r
 
 - extracts and indexes IEMOCAP utterance data
 - trains a 6-class emotion model for `ang`, `hap`, `neu`, `sad`, `exc`, and `fru`
-- saves checkpoints, metrics, and plots in a structured results tree
+- saves checkpoints, metrics, sample predictions, and plots in a structured results tree
 - supports standalone inference from a saved checkpoint
+- includes a lightweight terminal demo for presentation mode
 
 ## Quick Start
 
@@ -59,6 +60,8 @@ lexa/
     ├── stages/
     └── utils/
 ```
+
+The current repository state also includes `scripts/demo.py` and `results/metrics/test_sample_predictions.json` for presentation and explainability.
 
 ## Environment
 
@@ -153,7 +156,7 @@ python scripts/run_baseline.py
 - Relative paths are resolved from the repository root by default.
 - The project keeps generated outputs under `results/` so the layout stays predictable.
 - `scripts/demo.py` is the fastest way to show the project without requiring the full raw dataset.
-- `src.inference` now writes sample-level test predictions and explanations to `results/metrics/test_sample_predictions.json`.
+- `src.inference` writes sample-level test predictions and explanations to `results/metrics/test_sample_predictions.json`.
 
 ## Report Notes
 

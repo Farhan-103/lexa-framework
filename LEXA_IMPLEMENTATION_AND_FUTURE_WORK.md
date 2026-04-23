@@ -69,6 +69,10 @@ The current repository contains a working baseline for LEXA, organized as a stag
   - loads a saved checkpoint
   - evaluates on the test split
   - saves inference metrics and plots
+- `scripts/demo.py`
+  - reads saved metrics and sample predictions
+  - prints a presentation-mode terminal summary
+  - works even when the raw IEMOCAP release is not available locally
 
 ## 1.1 Stage-by-Stage Flow In The Current Code
 
@@ -258,8 +262,21 @@ This is the clearest way to explain the pipeline in the report. Each stage takes
 
 **Outputs**
 - Test metrics JSON
+- Sample predictions JSON
 - Test confusion matrix plot
 - Mean confidence
+
+### Presentation Demo
+
+**What happens**
+- `scripts/demo.py` loads the saved training metrics, split summary, test metrics, and sample predictions.
+- It prints a compact presentation view of the model performance.
+- It also shows example utterances from the processed metadata so the report or viva can include real dataset text.
+
+**Outputs**
+- Terminal demo summary
+- Example utterances by emotion label
+- A quick snapshot of train accuracy, validation accuracy, test accuracy, and macro F1
 
 ### Outputs Generated
 
@@ -267,6 +284,7 @@ This is the clearest way to explain the pipeline in the report. Each stage takes
 - [Training metrics](results/metrics/metrics.json)
 - [Split summary](results/metrics/split_summary.json)
 - [Test metrics](results/metrics/test_metrics.json)
+- [Test sample predictions](results/metrics/test_sample_predictions.json)
 - [Training confusion matrix](results/plots/confusion_matrix.png)
 - [Label distribution plot](results/plots/label_distribution.png)
 - [Training curves plot](results/plots/training_curves.png)
@@ -335,6 +353,9 @@ The current system can be extended in several directions:
 8. Explainability enhancement
    - Add attention visualizations, token-level attributions, and modality contribution charts.
 
+9. Demo and reporting polish
+   - Keep the terminal demo, sample predictions, and plots synchronized with the latest trained checkpoint so the presentation path stays ready.
+
 ## 6. Suggested Short Version For The Report
 
 The current code implements LEXA as a baseline multimodal framework for emotion recognition and emotion-cause analysis. It includes data preprocessing, feature encoding, reliability estimation, adaptive recovery, multimodal fusion, contextual modeling, emotion classification, cause reasoning, and explainability. The system produces checkpoints, metrics, and visualization outputs, making it suitable as a working prototype for further extension.
@@ -381,6 +402,7 @@ The current LEXA implementation is not trying to claim state-of-the-art accuracy
 - It produces all the expected artifacts for a capstone demonstration:
   - checkpoint
   - metrics
+  - sample predictions
   - confusion matrix
   - training curves
   - label distribution

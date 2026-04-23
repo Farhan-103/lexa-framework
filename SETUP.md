@@ -27,6 +27,13 @@ If you want a quick presentation-style run before setting up the raw dataset:
 
 This uses saved metrics and processed metadata already in the repository.
 
+The demo is a presentation wrapper around the saved results. It does not retrain the model, but it is useful when you want to show:
+
+- train, validation, and test metrics
+- per-class F1 scores
+- example utterances from the processed metadata
+- the lightweight baseline behavior without requiring the full raw dataset
+
 ## 2. Prepare the dataset
 
 The repository expects the archive `IEMOCAP_full_release.tar.gz` in the project root.
@@ -92,6 +99,17 @@ Fallback mode is meant for demo purposes only. It uses metadata from the test sp
 python scripts/run_baseline.py
 ```
 
+## 6. Report and Demo Notes
+
+For the stage-by-stage explanation, result interpretation, and future work wording, see [LEXA_IMPLEMENTATION_AND_FUTURE_WORK.md](LEXA_IMPLEMENTATION_AND_FUTURE_WORK.md).
+
+The current repo is intentionally kept as a lightweight baseline prototype:
+
+- text and audio are real inputs
+- video is present as a lightweight placeholder branch
+- the demo and saved outputs are meant for presentation and reporting
+- the implementation stays easy to run on the capstone timeline
+
 ## Folder layout
 
 ```text
@@ -108,6 +126,8 @@ lexa/
 ├── scripts/
 └── src/
 ```
+
+The current repository also includes `scripts/demo.py` and `results/metrics/test_sample_predictions.json` as part of the presentation and explainability flow.
 
 ## Troubleshooting
 
